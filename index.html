@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MORPH CODE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=5" />
+</head>
+<body>
+  <!-- Ambient Background -->
+  <div class="bg-canvas" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-scanline"></div>
+  </div>
+
+  <!-- Global Top Bar -->
+  <header class="app-header">
+    <div class="brand-mini">
+      <span class="brand-dot"></span>
+      <span class="brand-name">MORPH CODE</span>
+    </div>
+    <div class="header-actions">
+      <span id="global-timer" class="timer-pill" hidden aria-label="Elapsed game time">⏱ 00:00</span>
+      <span id="stage-pill" class="stage-pill">STANDBY</span>
+      <button id="sound-toggle" class="icon-btn" type="button" aria-label="Toggle sound effects" title="Toggle Sound">
+        <span id="sound-icon">🔊</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- ==================== 1. WELCOME & LOGIN SCREEN ==================== -->
+    <section id="screen-welcome" class="screen active" aria-labelledby="welcome-title">
+      <div class="welcome-card">
+        <div class="badge-chip">TACTICAL ESCAPE SEQUENCE</div>
+        <h1 id="welcome-title" class="morph-title" data-text="MORPH CODE">MORPH CODE</h1>
+        <p class="welcome-subtitle">
+          Decode the Morse buzzer, crack the vault locker, draw your mission card, and clear the 6×6 gridlock.
+        </p>
+
+        <!-- Login Mode Switcher -->
+        <div class="login-tabs" role="tablist" aria-label="Login type">
+          <button id="tab-team" class="login-tab active" type="button" role="tab" aria-selected="true" aria-controls="panel-team-login">
+            TEAM LOGIN
+          </button>
+          <button id="tab-admin" class="login-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-admin-login">
+            ADMIN LOGIN
+          </button>
+        </div>
+
+        <!-- Team Login Form (Only Team Name & Leader Name) -->
+        <form id="panel-team-login" class="login-form" novalidate>
+          <div class="form-row-grid">
+            <div class="field-group">
+              <label for="input-team-name">TEAM NAME</label>
+              <input id="input-team-name" type="text" maxlength="32" placeholder="e.g. Cyber Hawks" autocomplete="off" required />
+            </div>
+            <div class="field-group">
+              <label for="input-leader-name">LEADER NAME</label>
+              <input id="input-leader-name" type="text" maxlength="32" placeholder="e.g. Alex" autocomplete="off" required />
+            </div>
+          </div>
+          <p id="team-login-error" class="form-error" role="alert" aria-live="polite"></p>
+          <div class="welcome-cta-row">
+            <button id="btn-start-game" class="btn btn-primary btn-lg" type="submit">
+              <span>START GAME</span>
+              <span class="btn-arrow" aria-hidden="true">→</span>
+            </button>
+            <button id="btn-open-leaderboard" class="btn btn-secondary btn-lg" type="button">
+              🏆 LEADERBOARD
+            </button>
+          </div>
+        </form>
+
+        <!-- Admin Login Form -->
+        <form id="panel-admin-login" class="login-form" hidden novalidate>
+          <div class="field-group">
+            <label for="input-admin-pass">ADMIN PASSCODE</label>
+            <input id="input-admin-pass" type="password" maxlength="24" placeholder="Enter admin passcode (default: admin123)" autocomplete="off" required />
+          </div>
+          <p id="admin-login-error" class="form-error" role="alert" aria-live="polite"></p>
+          <div class="welcome-cta-row">
+            <button id="btn-admin-login" class="btn btn-primary btn-lg" type="submit">
+              <span>ENTER ADMIN PANEL</span>
+              <span class="btn-arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== 2. BUZZER & KEYPAD ==================== -->
+    <section id="screen-keypad" class="screen" aria-labelledby="keypad-heading">
+      <div class="section-header">
+        <h2 id="keypad-heading">STAGE 1: MORSE BUZZER &amp; KEYPAD</h2>
+        <p class="section-desc">Listen to the buzzer's dots &amp; dashes, decode the 4-digit PIN, and enter it on the keypad.</p>
+      </div>
+
+      <div class="keypad-stage-layout">
+        <!-- Morse Buzzer & Decoder Panel -->
+        <div class="modules-panel">
+          <div class="panel-title-row">
+            <span class="panel-title">MORSE AUDIO TRANSMITTER</span>
+            <span id="team-badge-s1" class="team-chip">TEAM</span>
+          </div>
+
+          <div class="morse-box">
+            <div class="morse-led-wrap">
+              <div id="morse-led" class="morse-led" aria-hidden="true"></div>
+              <span id="morse-signal-label" class="morse-signal-label">READY TO TRANSMIT</span>
+            </div>
+
+            <div class="morse-controls">
+              <button id="btn-buzzer" class="btn btn-buzzer" type="button">
+                <span class="buzzer-led"></span>
+                <span id="btn-buzzer-label">PLAY MORSE BUZZER</span>
+              </button>
+              <button id="btn-morse-chart" class="btn btn-outline btn-sm" type="button" aria-expanded="false" aria-controls="morse-chart-panel">
+                📖 MORSE CHART
+              </button>
+            </div>
+          </div>
+
+          <div id="morse-chart-panel" class="morse-chart-panel" hidden>
+            <div class="morse-chart-title">NUMBERS MORSE REFERENCE (• = SHORT, — = LONG)</div>
+            <div class="morse-chart-grid">
+              <span>0: —————</span><span>1: •————</span>
+              <span>2: ••———</span><span>3: •••——</span>
+              <span>4: ••••—</span><span>5: •••••</span>
+              <span>6: —••••</span><span>7: ——•••</span>
+              <span>8: ———••</span><span>9: ————•</span>
+            </div>
+          </div>
+
+          <div id="modules-grid" class="modules-grid" hidden></div>
+
+          <div id="buzzer-status" class="buzzer-status" role="status" aria-live="polite">
+            Press PLAY MORSE BUZZER and listen carefully. Each of the 4 digits plays one after another with a pause in between.
+          </div>
+        </div>
+
+        <!-- Tactile Keypad -->
+        <div class="keypad-panel">
+          <div class="keypad-display-wrap">
+            <span class="keypad-label">VAULT PIN</span>
+            <div id="keypad-display" class="keypad-display" aria-live="polite">_ _ _ _</div>
+            <div id="keypad-feedback" class="keypad-feedback" aria-live="polite"></div>
+          </div>
+
+          <div class="keypad-grid" role="group" aria-label="Numeric Keypad">
+            <button class="key-btn" type="button" data-key="1">1</button>
+            <button class="key-btn" type="button" data-key="2">2</button>
+            <button class="key-btn" type="button" data-key="3">3</button>
+            <button class="key-btn" type="button" data-key="4">4</button>
+            <button class="key-btn" type="button" data-key="5">5</button>
+            <button class="key-btn" type="button" data-key="6">6</button>
+            <button class="key-btn" type="button" data-key="7">7</button>
+            <button class="key-btn" type="button" data-key="8">8</button>
+            <button class="key-btn" type="button" data-key="9">9</button>
+            <button class="key-btn key-action key-clear" type="button" data-key="CLR">CLR</button>
+            <button class="key-btn" type="button" data-key="0">0</button>
+            <button class="key-btn key-action key-enter" type="button" data-key="ENT">ENT</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. LOCKER & CARD REVEAL ==================== -->
+    <section id="screen-locker" class="screen" aria-labelledby="locker-heading">
+      <div class="section-header">
+        <h2 id="locker-heading">STAGE 2: VAULT LOCKER &amp; LUCK DRAW</h2>
+        <p id="locker-instruction" class="section-desc">Tap the vault locker to unlock it. The system will randomly draw your mission card (Green, Yellow, or Red).</p>
+      </div>
+
+      <div class="locker-stage-layout">
+        <!-- Proportional Locker -->
+        <div id="locker-unit" class="locker-unit" role="button" tabindex="0" aria-label="Unlock vault locker">
+          <div class="locker-interior">
+            <div class="locker-glow"></div>
+            <p class="locker-interior-text">LOCKER OPEN<br/>SELECT A CARD</p>
+          </div>
+          <div class="locker-door">
+            <div class="locker-vents">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="locker-dial-wrap">
+              <div class="locker-dial">
+                <div class="dial-knob"></div>
+              </div>
+              <span class="locker-badge">VAULT 04</span>
+            </div>
+            <div class="locker-handle"></div>
+            <span class="locker-tap-prompt">TAP TO UNLOCK</span>
+          </div>
+        </div>
+
+        <!-- Red, Yellow, Green Cards -->
+        <div id="cards-container" class="cards-container locked" aria-hidden="true">
+          <button class="mission-card card-green" type="button" data-difficulty="green">
+            <div class="card-inner">
+              <div class="card-face card-front">
+                <span class="card-chip"></span>
+                <span class="card-color-tag">GREEN</span>
+                <span class="card-tap">TAP TO REVEAL</span>
+              </div>
+              <div class="card-face card-back">
+                <span class="card-diff">EASY</span>
+                <span class="card-title">GREEN CARD</span>
+                <span class="card-meta">Light Traffic • 6×6</span>
+                <span class="card-cta">PLAY PUZZLE →</span>
+              </div>
+            </div>
+          </button>
+
+          <button class="mission-card card-yellow" type="button" data-difficulty="yellow">
+            <div class="card-inner">
+              <div class="card-face card-front">
+                <span class="card-chip"></span>
+                <span class="card-color-tag">YELLOW</span>
+                <span class="card-tap">TAP TO REVEAL</span>
+              </div>
+              <div class="card-face card-back">
+                <span class="card-diff">MEDIUM</span>
+                <span class="card-title">YELLOW CARD</span>
+                <span class="card-meta">Dense Grid • 6×6</span>
+                <span class="card-cta">PLAY PUZZLE →</span>
+              </div>
+            </div>
+          </button>
+
+          <button class="mission-card card-red" type="button" data-difficulty="red">
+            <div class="card-inner">
+              <div class="card-face card-front">
+                <span class="card-chip"></span>
+                <span class="card-color-tag">RED</span>
+                <span class="card-tap">TAP TO REVEAL</span>
+              </div>
+              <div class="card-face card-back">
+                <span class="card-diff">HARD</span>
+                <span class="card-title">RED CARD</span>
+                <span class="card-meta">Heavy Gridlock • 6×6</span>
+                <span class="card-cta">PLAY PUZZLE →</span>
+              </div>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. SLIDING CAR PUZZLE ==================== -->
+    <section id="screen-puzzle" class="screen" aria-labelledby="puzzle-heading">
+      <div class="puzzle-layout">
+        <aside class="game-hud" aria-label="Game HUD">
+          <div class="hud-stats-row">
+            <div id="hud-difficulty" class="hud-card hud-difficulty diff-green">
+              <span class="hud-label">CARD</span>
+              <span id="diff-value" class="hud-value">GREEN</span>
+            </div>
+            <div class="hud-card">
+              <span class="hud-label">TIME</span>
+              <span id="timer-value" class="hud-value">00:00</span>
+            </div>
+            <div class="hud-card">
+              <span class="hud-label">MOVES</span>
+              <span id="moves-value" class="hud-value">0</span>
+            </div>
+          </div>
+
+          <div class="hud-instructions">
+            <h2 id="puzzle-heading" class="hud-title">GRIDLOCK ESCAPE (6×6)</h2>
+            <p>Drag horizontal cars left/right and vertical cars up/down. Slide the <strong>RED TARGET CAR</strong> through the <strong>EXIT →</strong> on row 3.</p>
+          </div>
+
+          <div class="hud-actions">
+            <button id="btn-reset-puzzle" class="btn btn-secondary" type="button">↺ RESTART</button>
+            <button id="btn-back-cards" class="btn btn-ghost" type="button">⇄ CHANGE CARD</button>
+          </div>
+
+          <!-- Collapsible Volunteer Controls -->
+          <div class="volunteer-box">
+            <button id="btn-toggle-volunteer" class="volunteer-toggle" type="button" aria-expanded="false" aria-controls="volunteer-panel">
+              <span>VOLUNTEER CONTROLS</span>
+              <span class="chevron" aria-hidden="true">▾</span>
+            </button>
+            <div id="volunteer-panel" class="volunteer-panel" hidden>
+              <div class="volunteer-grid">
+                <button id="btn-vol-next-preset" class="btn btn-sm btn-outline" type="button">🔀 NEW BOARD</button>
+                <button id="btn-vol-home" class="btn btn-sm btn-outline" type="button">🏠 HOME</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- 6x6 Sliding Car Board -->
+        <div class="board-stage">
+          <div class="board-frame">
+            <div id="puzzle-board" class="puzzle-board" role="application" aria-label="6 by 6 sliding car puzzle board"></div>
+            <div class="exit-gate" aria-hidden="true">
+              <span class="exit-arrow">EXIT →</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. VICTORY SCREEN ==================== -->
+    <section id="screen-victory" class="screen" aria-labelledby="victory-title">
+      <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+      <div class="victory-card">
+        <div class="victory-badge">SEQUENCE COMPLETE</div>
+        <h2 id="victory-title" class="victory-title">ESCAPED!</h2>
+        <p id="victory-team-line" class="victory-subtitle">Team escaped the gridlock!</p>
+
+        <div class="victory-stats">
+          <div class="v-stat">
+            <span class="v-stat-label">CARD</span>
+            <span id="victory-diff" class="v-stat-value">GREEN</span>
+          </div>
+          <div class="v-stat">
+            <span class="v-stat-label">TOTAL TIME</span>
+            <span id="victory-time" class="v-stat-value">00:00</span>
+          </div>
+          <div class="v-stat">
+            <span class="v-stat-label">MOVES</span>
+            <span id="victory-moves" class="v-stat-value">0</span>
+          </div>
+        </div>
+
+        <div class="victory-actions">
+          <button id="btn-play-again" class="btn btn-primary btn-lg" type="button">↻ PLAY AGAIN</button>
+          <button id="btn-victory-leaderboard" class="btn btn-secondary btn-lg" type="button">🏆 LEADERBOARD</button>
+          <button id="btn-victory-home" class="btn btn-ghost btn-lg" type="button">🏠 HOME</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. LEADERBOARD SCREEN ==================== -->
+    <section id="screen-leaderboard" class="screen" aria-labelledby="leaderboard-heading">
+      <div class="panel-wide">
+        <div class="panel-top-bar">
+          <div>
+            <h2 id="leaderboard-heading" class="panel-heading">🏆 LEADERBOARD</h2>
+            <p class="section-desc">Fastest total escape times (from Stage 1 start to Exit).</p>
+          </div>
+          <button id="btn-leaderboard-back" class="btn btn-secondary" type="button">← BACK</button>
+        </div>
+
+        <div id="leaderboard-list" class="leaderboard-table-wrap">
+          <!-- Populated by app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 7. ADMIN PANEL ==================== -->
+    <section id="screen-admin" class="screen" aria-labelledby="admin-heading">
+      <div class="panel-wide">
+        <div class="panel-top-bar">
+          <div>
+            <h2 id="admin-heading" class="panel-heading">🛡️ ADMIN CONTROL PANEL</h2>
+            <p class="section-desc">Manage event leaderboard, inspect active vault PIN, and test stages.</p>
+          </div>
+          <button id="btn-admin-logout" class="btn btn-secondary" type="button">LOGOUT</button>
+        </div>
+
+        <div class="admin-info-grid">
+          <div class="admin-stat-box">
+            <span class="hud-label">COMPLETED TEAMS</span>
+            <span id="admin-team-count" class="admin-stat-val">0</span>
+          </div>
+        </div>
+
+        <div class="admin-actions-row">
+          <button id="btn-admin-refresh" class="btn btn-primary" type="button">🔄 REFRESH</button>
+          <button id="btn-admin-clear-lb" class="btn btn-buzzer" type="button">🗑 CLEAR LEADERBOARD</button>
+          <button id="btn-admin-test-game" class="btn btn-outline" type="button">▶ TEST GAME AS ADMIN</button>
+        </div>
+
+        <div id="admin-leaderboard-list" class="leaderboard-table-wrap">
+          <!-- Populated by app.js -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="puzzles.js?v=5"></script>
+  <script src="app.js?v=5"></script>
+</body>
+</html>

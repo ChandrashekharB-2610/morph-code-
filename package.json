@@ -1,0 +1,9 @@
+{
+  "name": "morph-code",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MORPH CODE — Mobile-responsive escape game with Netlify Blobs leaderboard",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}
